@@ -7,9 +7,10 @@ A responsive expense-sharing web app, with a shared foundation for future iOS an
 - Expo, React Native Web, Expo Router, and TypeScript.
 - Supabase PostgreSQL and email/password authentication with verified email.
 - Every accepted group member can add expenses to their groups.
-- Equal splits across all current group members; one currency per group, initially INR by default.
-- Members edit their own expenses; group admins manage membership and group expenses.
-- Record full or partial repayments made outside the app.
+- Each expense is split equally between the members present when it is added; one currency per group, initially INR by default. People who join later share only later expenses, unless the expense's creator or an admin chooses "Include all members" for an earlier one.
+- Members edit and delete their own expenses; group admins can edit and delete any group expense. Deleted expenses are kept in the database and in the group history.
+- Record full or partial repayments made outside the app. When the payer records a repayment, the recipient must confirm it before balances change; when the recipient records it, it counts at once.
+- Every change appears in the group's activity history.
 - The first release requires an internet connection to save changes.
 
 ## Build milestones
@@ -43,13 +44,11 @@ Copy `.env.example` to `.env` when connecting the app. Local environment files a
 
 Account signup and sign-in were verified by the user. Implemented the group dashboard, group creation, invitations to verified email addresses, invitation acceptance, equal group expense splits, membership-based recalculation, member balances, and repayment records. The user confirmed the latest database update is applied and the live group balance matches the expected ₹65.
 
-Open http://localhost:8081/setup for guided database setup and a copy button. Paste the setup into the Wallet project's Supabase SQL Editor and run it, then return to the groups page.
+Database changes are applied by the project owner, never from inside the app. Run each file in `supabase/migrations/` that has not been applied yet, in file-name order, in the Wallet project's Supabase SQL Editor. The app checks `wallet_setup_version()` and shows an "update in progress" notice to users while the database is older than the app expects (currently version 3).
 
 Invitations are sent by a server-side Vercel Function using Resend. The API verifies the signed-in user with Supabase and relies on the database admin check before sending. Keep `RESEND_API_KEY` in Vercel Environment Variables; never put it in browser code or Git. For actual delivery from a branded sender address, the email provider needs a verified sending domain. That domain is separate from Wallet's free `vercel.app` web address.
 
-Every group expense is split equally across the current members. When someone joins, Wallet re-splits all earlier expenses across the new membership too. The latest update also re-splits expenses already saved in Supabase across the members who are there now; repayment records are kept.
-
-The latest combined setup installs migration 002. It re-splits old expenses, serializes joining and expense changes with a group lock, and computes whole-group splits on the backend. Stored repayments remain part of the recalculated balances. Verified regression: ₹470 and ₹600 shared by two people produces a ₹65 repayment.
+Migration 002 re-split every expense whenever someone joined. Migration `20261210000100_phase1_trustworthy_money.sql` stops that: joining no longer changes earlier expenses or settled balances. It does not undo re-splits that already happened before it was applied. It also adds expense editing and soft deletion with version checks, repayment confirmation, and the activity history (backfilled once from existing records). Repayments saved before it are treated as confirmed. Group changes are serialized with a group lock, and splits are computed on the backend. Verified regression: ₹470 and ₹600 shared by two people produces a ₹65 repayment.
 
 ## Vercel web hosting
 
@@ -88,4 +87,4 @@ The user reached the signed-in welcome screen. Password recovery and sign-out st
 
 Group verification: monetary calculations and split conservation tests pass. A temporary PostgreSQL-compatible PGlite database verified repeatable migration, email verification, outsider denial, invitation ownership, admin permissions, expense creation by an invited member, invalid split rollback, expense/repayment retry deduplication, and anonymous denial. These checks do not replace live Supabase integration testing after the migration is applied.
 
-All storage tables are in a private schema, have RLS enabled, and have no grants to browser roles. Public database functions enforce verified identity and membership before reading or writing. The setup page's SQL is generated from `supabase/migrations/001_wallet.sql`.
+All storage tables are in a private schema, have RLS enabled, and have no grants to browser roles. Public database functions enforce verified identity and membership before reading or writing. `tests/phase1.test.mjs` applies every migration (the Phase 1 one twice) to a temporary PGlite database and checks the Phase 1 rules: joining leaves history unchanged, pending repayments do not count, only recipients confirm, only creators or admins edit and delete, stale edits are rejected, retries are harmless, history is recorded, and helpers and tables stay closed to app roles.

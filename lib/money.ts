@@ -1,6 +1,9 @@
 export type Share = { user_id: string; amount: number; expense_id?: string };
-export type Expense = { id: string; description: string; amount: number; paid_by: string; spent_on: string; created_by: string; created_at: string; share_mode?: 'everyone' | 'selected' };
-export type Settlement = { id: string; sender: string; recipient: string; amount: number; created_at: string };
+export type Expense = { id: string; description: string; amount: number; paid_by: string; spent_on: string; created_by: string; created_at: string; share_mode?: 'everyone' | 'selected'; version?: number; updated_at?: string | null };
+export type SettlementStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled';
+// Records saved before repayment confirmation existed have no status and count as confirmed.
+export type Settlement = { id: string; sender: string; recipient: string; amount: number; created_at: string; status?: SettlementStatus; created_by?: string; responded_at?: string | null };
+export const counts = (s: Settlement) => !s.status || s.status === 'confirmed';
 export function parseMoney(value: string): number {
   const cleaned=value.trim();
   if(!/^\d+(\.\d{1,2})?$/.test(cleaned))throw new Error('Enter an amount with no more than two decimal places.');
@@ -17,7 +20,7 @@ export function balances(people: string[], expenses: Expense[], shares: Share[],
   const result: Record<string,number>=Object.fromEntries(people.map(id=>[id,0]));
   const add=(id:string,amount:number)=>{result[id]=(result[id]??0)+amount;if(!Number.isSafeInteger(result[id]))throw new Error('This balance exceeds the supported amount.');};
   expenses.forEach(e=>add(e.paid_by,e.amount));shares.forEach(s=>add(s.user_id,-s.amount));
-  settlements.forEach(s=>{add(s.sender,s.amount);add(s.recipient,-s.amount);});return result;
+  settlements.filter(counts).forEach(s=>{add(s.sender,s.amount);add(s.recipient,-s.amount);});return result;
 }
 export const formatMoney=(paise:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(paise/100);
 export function requestId(){

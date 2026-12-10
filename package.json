@@ -30,7 +30,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
-    "test": "node --test tests/money.test.mjs tests/database.test.mjs tests/invitations.test.mjs"
+    "test": "node --test tests/money.test.mjs tests/database.test.mjs tests/invitations.test.mjs tests/phase1.test.mjs"
   },
   "private": true
 }
