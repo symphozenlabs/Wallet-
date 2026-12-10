@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
+    "@playwright/test": "1.49.1",
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3"
   },
@@ -30,7 +31,12 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
-    "test": "node --test tests/money.test.mjs tests/database.test.mjs tests/invitations.test.mjs tests/phase1.test.mjs tests/phase2.test.mjs"
+    "test": "node --test tests/money.test.mjs tests/database.test.mjs tests/invitations.test.mjs tests/phase1.test.mjs tests/phase2.test.mjs tests/phase3.test.mjs tests/errors.test.mjs",
+    "test:e2e": "playwright test"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "react-native-reanimated": "~4.7.2",
+    "react-native-worklets": "~0.13.0"
+  }
 }

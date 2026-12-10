@@ -50,4 +50,20 @@ test('verified group admin invitation is emailed with escaped group name and a p
   const email=JSON.parse(emailCall.init.body);assert.deepEqual(email.to,['friend@example.com']);
   assert.match(email.html,/Trip &lt;friends&gt;/);assert.match(email.text,/https:\/\/wallet\.vercel\.app/);
   assert.ok(calls.some(call=>call.url.endsWith('/rest/v1/rpc/wallet_invite')));
+  assert.doesNotMatch(email.subject,/Trip/);
+});
+
+test('an invitation limit is reported as too many requests and no email is sent',async(t)=>{
+  const saved={};for(const name of ['EXPO_PUBLIC_SUPABASE_URL','EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY','RESEND_API_KEY','APP_BASE_URL'])saved[name]=process.env[name];
+  Object.assign(process.env,{EXPO_PUBLIC_SUPABASE_URL:'https://wallet.example.supabase.co',EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',RESEND_API_KEY:'re_test',APP_BASE_URL:'https://wallet.vercel.app'});
+  const oldFetch=globalThis.fetch;const calls=[];
+  globalThis.fetch=async(input)=>{const url=String(input);calls.push(url);
+    if(url.endsWith('/auth/v1/user'))return Response.json({id:'user-id',email:'admin@example.com',email_confirmed_at:'2026-10-03T00:00:00Z',user_metadata:{}});
+    if(url.endsWith('/rest/v1/rpc/wallet_group'))return Response.json({group:{name:'Trip'}});
+    if(url.endsWith('/rest/v1/rpc/wallet_invite'))return Response.json({code:'P0001',message:'You have sent the maximum of 20 invitations today. Please try again tomorrow.'},{status:400});
+    throw new Error(`Unexpected request to ${url}`);};
+  t.after(()=>{globalThis.fetch=oldFetch;for(const [name,value] of Object.entries(saved)){if(value===undefined)delete process.env[name];else process.env[name]=value;}});
+  const res=response();await handler({method:'POST',headers:{authorization:'Bearer user-token'},body:{gid,invite_email:'friend@example.com'}},res);
+  assert.equal(res.statusCode,429);assert.match(res.body.error,/maximum of 20/);
+  assert.ok(!calls.includes('https://api.resend.com/emails'));
 });

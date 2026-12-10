@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Link } from 'expo-router';
 import { AccessibilityInfo, ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 export const colors = { ink: '#182E29', muted: '#5B7068', green: '#205A47', pale: '#EAF1EB', paper: '#F7F8F2', line: '#DCE3DB' };
@@ -26,7 +27,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <View style={[styles.illustration, !wide && styles.illustrationCompact]}><Text style={styles.illustrationEyebrow}>LESS MATH. MORE MEMORIES.</Text><CurrencyArtwork/><Text style={styles.illustrationCaption}>One shared place for every shared expense.</Text></View>
       </View>
       <View style={[styles.card, wide && { width: 440 }]}>{children}</View>
-    </View><Text style={styles.footer}>Made for the people you share life with.</Text>
+    </View><View style={styles.footerRow}><Text style={styles.footer}>Made for the people you share life with.</Text><Link href="/privacy" style={styles.footerLink}>Privacy</Link><Link href="/terms" style={styles.footerLink}>Terms</Link></View>
   </ScrollView>;
 }
 
@@ -58,5 +59,5 @@ export const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, borderRadius: 20, padding: 28, gap: 20 }, title: { fontSize: 28, fontWeight: '700', color: colors.ink, letterSpacing: -.7 }, subtitle: { fontSize: 15, lineHeight: 23, color: colors.muted },
   label: { fontSize: 13, fontWeight: '600', color: colors.ink }, input: { minHeight: 50, borderWidth: 1, borderColor: '#B7C5BD', borderRadius: 10, paddingHorizontal: 14, fontSize: 16, color: colors.ink, backgroundColor: '#FCFDFB' }, passwordInput: { minHeight: 50, borderWidth: 1, borderColor: '#B7C5BD', borderRadius: 10, paddingLeft: 14, paddingRight: 4, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FCFDFB' }, passwordTextInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, fontSize: 16, color: colors.ink }, revealButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 }, eyeShape: { width: 19, height: 13, borderWidth: 1.7, borderColor: colors.muted, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, eyePupil: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.green }, eyeSlash: { position: 'absolute', height: 1.7, width: 25, borderRadius: 2, backgroundColor: colors.muted, transform: [{ rotate: '-38deg' }] },
   button: { minHeight: 50, borderRadius: 10, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }, buttonText: { color: '#fff', fontSize: 15, fontWeight: '600' }, secondary: { backgroundColor: colors.pale },
-  notice: { backgroundColor: colors.pale, color: colors.green, padding: 14, borderRadius: 10, fontSize: 14, lineHeight: 21 }, link: { color: colors.green, fontSize: 14, fontWeight: '600', paddingVertical: 8 }, footer: { textAlign: 'center', color: colors.muted, fontSize: 12, padding: 24 },
+  notice: { backgroundColor: colors.pale, color: colors.green, padding: 14, borderRadius: 10, fontSize: 14, lineHeight: 21 }, link: { color: colors.green, fontSize: 14, fontWeight: '600', paddingVertical: 8 }, footer: { textAlign: 'center', color: colors.muted, fontSize: 12 }, footerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 16, padding: 24 }, footerLink: { color: colors.green, fontSize: 12, fontWeight: '600' },
 });
