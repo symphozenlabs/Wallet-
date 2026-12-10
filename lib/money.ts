@@ -30,3 +30,32 @@ export function requestId(){
 }
 export function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 export function validDate(value:string){return /^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;}
+export type Transfer = { from: string; to: string; amount: number };
+/** A short list of repayments that settles every balance: largest debts are matched with largest credits first. */
+export function suggestTransfers(net: Record<string, number>): Transfer[] {
+  const side = (sign: 1 | -1) => Object.entries(net).filter(([, v]) => v * sign > 0).map(([id, v]) => ({ id, left: Math.abs(v) }))
+    .sort((a, b) => b.left - a.left || a.id.localeCompare(b.id));
+  const owed = side(1), owing = side(-1), result: Transfer[] = [];
+  let i = 0, j = 0;
+  while (i < owing.length && j < owed.length) {
+    const amount = Math.min(owing[i].left, owed[j].left);
+    result.push({ from: owing[i].id, to: owed[j].id, amount });
+    owing[i].left -= amount; owed[j].left -= amount;
+    if (!owing[i].left) i++;
+    if (!owed[j].left) j++;
+  }
+  return result;
+}
+/** Converts rupee entries per person into an exact split; empty entries count as zero. */
+export function exactSplit(total: number, entries: Record<string, string>): Share[] {
+  const shares = Object.entries(entries).map(([user_id, value]) => ({ user_id, amount: value.trim() ? parseShare(value) : 0 })).filter(s => s.amount > 0);
+  const sum = shares.reduce((a, s) => a + s.amount, 0);
+  if (!shares.length) throw new Error('Enter at least one person’s share.');
+  if (sum !== total) throw new Error(`The shares add up to ${formatMoney(sum)}, but the expense is ${formatMoney(total)}. Make them match.`);
+  return shares;
+}
+function parseShare(value: string) {
+  const cleaned = value.trim();
+  if (cleaned === '0' || /^0(\.0{1,2})?$/.test(cleaned)) return 0;
+  return parseMoney(cleaned);
+}
