@@ -35,3 +35,13 @@ test('exact splits must add up to the total',()=>{
   assert.throws(()=>exactSplit(10000,{a:'',b:''}),/at least one/);
   assert.throws(()=>exactSplit(10000,{a:'60.001',b:'40'}));
 });
+import {formatMoney,upiLink} from '../lib/money.ts';
+test('money is formatted in the group currency',()=>{
+  assert.equal(formatMoney(123456),'₹1,234.56');assert.equal(formatMoney(123456,'USD'),'$1,234.56');
+  assert.equal(formatMoney(5,'EUR'),'€0.05');assert.match(formatMoney(100,'GBP'),/£1\.00/);
+});
+test('UPI links carry the payee, amount, and a short note',()=>{
+  const link=new URL(upiLink({upi:'bala.k@okaxis',name:'Bala & Co'},6500,'Wallet: Goa trip'));
+  assert.equal(link.protocol,'upi:');
+  assert.deepEqual(Object.fromEntries(link.searchParams),{pa:'bala.k@okaxis',pn:'Bala & Co',am:'65.00',cu:'INR',tn:'Wallet: Goa trip'});
+});

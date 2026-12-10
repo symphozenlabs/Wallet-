@@ -71,9 +71,19 @@ Migration 002 re-split every expense whenever someone joined. Migration `2026121
 5. Have the Privacy Policy and Terms reviewed for your jurisdiction.
 6. Sign up with two test accounts on a preview deployment and try the main flows: invite, add, edit and delete expenses, confirm a repayment, and leave a group.
 
+## Growth features (Phase 4)
+
+Migration `20261210000400_phase4_currencies_upi_receipts.sql` (database version 6) adds:
+
+- **Group currencies.** A group is created in INR, USD, EUR, GBP, AED, SGD, AUD or CAD. An admin can change it until the first expense or repayment. There is no conversion between currencies; each group keeps one.
+- **Profiles and UPI.** On the home screen, each person can edit their name, save a UPI ID (`name@bank`) and turn repayment emails on or off. In rupee groups, a member who owes someone with a UPI ID gets a **Pay with UPI** button. It opens their own UPI app with the amount filled in; Wallet never moves money, and the payer still records the repayment for the recipient to confirm.
+- **Receipts.** The person who added an expense, or an admin, can attach one photo or PDF (up to 5 MB) to it. Files are kept in a private Supabase Storage bucket, `receipts`, created by the migration. Current members open them through two-minute signed links; former members and outsiders cannot read them.
+- **Repayment emails.** When someone records that they paid another member, `api/notify.js` emails the recipient asking them to confirm. The database allows one email per repayment, sent only at the request of the person who recorded it. It needs `SUPABASE_SERVICE_ROLE_KEY` (server only, never `EXPO_PUBLIC_`) to look up the recipient's address; without it, nothing is sent and the app works as before.
+- **iOS and Android apps** are not in this release. They need Expo (EAS), Apple Developer and Google Play accounts and will follow separately.
+
 ## Vercel web hosting
 
-`vercel.json` builds the Expo Router web app with `npm run build:web`, serves `dist`, and supports app routes. No purchased domain is needed; Vercel assigns a `vercel.app` address. Set `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `RESEND_API_KEY`, `APP_BASE_URL`, and `EXPO_PUBLIC_CONTACT_EMAIL` in Vercel Project Settings > Environment Variables. `INVITATION_FROM` is optional and defaults to Resend's test sender. Add the Vercel address, `/auth/callback`, and `/reset-password` to Supabase Authentication > URL Configuration after the first deployment.
+`vercel.json` builds the Expo Router web app with `npm run build:web`, serves `dist`, and supports app routes. No purchased domain is needed; Vercel assigns a `vercel.app` address. Set `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `RESEND_API_KEY`, `APP_BASE_URL`, `EXPO_PUBLIC_CONTACT_EMAIL`, and `SUPABASE_SERVICE_ROLE_KEY` (for repayment emails) in Vercel Project Settings > Environment Variables. `INVITATION_FROM` is optional and defaults to Resend's test sender. Add the Vercel address, `/auth/callback`, and `/reset-password` to Supabase Authentication > URL Configuration after the first deployment.
 
 The web invitation email links to Wallet. Recipients sign up or sign in with the invited email and then accept the pending invitation from their groups page. Local preview stores invites in-app; the deployed app sends email.
 
