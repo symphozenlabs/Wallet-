@@ -16,3 +16,22 @@ test('only confirmed repayments change balances',()=>{
   for(const status of ['pending','declined','cancelled'])assert.deepEqual(balances(['a','b'],[e],shares,[pay(status)]),{a:5000,b:-5000});
   assert.deepEqual(balances(['a','b'],[e],shares,[pay('confirmed')]),{a:0,b:0});
 });
+import {suggestTransfers,exactSplit} from '../lib/money.ts';
+test('settle-up suggestions clear every balance with few transfers',()=>{
+  assert.deepEqual(suggestTransfers({a:6000,b:-1000,c:-5000,d:0}),[{from:'c',to:'a',amount:5000},{from:'b',to:'a',amount:1000}]);
+  assert.deepEqual(suggestTransfers({a:0,b:0}),[]);
+  for(let round=0;round<200;round++){
+    const ids=['a','b','c','d','e','f'];const net={};let sum=0;
+    for(const id of ids.slice(1)){const v=Math.floor(Math.random()*20001)-10000;net[id]=v;sum+=v;}net.a=-sum;
+    const transfers=suggestTransfers(net);const after={...net};
+    for(const t of transfers){assert.ok(t.amount>0);after[t.from]+=t.amount;after[t.to]-=t.amount;}
+    assert.ok(Object.values(after).every(v=>v===0));assert.ok(transfers.length<ids.length);
+  }
+});
+test('exact splits must add up to the total',()=>{
+  assert.deepEqual(exactSplit(10000,{a:'60',b:'40',c:''}),[{user_id:'a',amount:6000},{user_id:'b',amount:4000}]);
+  assert.deepEqual(exactSplit(10000,{a:'100',b:'0'}),[{user_id:'a',amount:10000}]);
+  assert.throws(()=>exactSplit(10000,{a:'60',b:'30'}),/add up to/);
+  assert.throws(()=>exactSplit(10000,{a:'',b:''}),/at least one/);
+  assert.throws(()=>exactSplit(10000,{a:'60.001',b:'40'}));
+});
