@@ -57,7 +57,8 @@ module.exports = async function sendGroupInvitation(req, res) {
 
     const { error: inviteError } = await client.rpc('wallet_invite', { gid, invite_email: email });
     if (inviteError) {
-      const status = /admin|access|member/i.test(inviteError.message) ? 403 : 400;
+      const status = /wait|maximum|too many|pending invitations/i.test(inviteError.message) ? 429
+        : /admin|access|member/i.test(inviteError.message) ? 403 : 400;
       return respond(res, status, { error: inviteError.message });
     }
 
@@ -73,7 +74,8 @@ module.exports = async function sendGroupInvitation(req, res) {
       body: JSON.stringify({
         from,
         to: [email],
-        subject: `Join ${groupData.group.name} on Wallet`,
+        // The group name is chosen by users, so it stays out of the subject line.
+        subject: 'You’ve been invited to a group on Wallet',
         html,
         text,
       }),

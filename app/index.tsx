@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import { supabase, webRedirect } from '../lib/supabase';
 import { Button, Field, Notice, Shell, styles } from '../components/ui';
@@ -55,6 +55,6 @@ export default function Welcome() {
     {mode === 'login' && <Pressable accessibilityRole="button" disabled={busy} onPress={() => changeMode('forgot')}><Text style={styles.link}>Forgot password?</Text></Pressable>}
     {(mode === 'signup' || mode === 'login') && <Pressable accessibilityRole="button" disabled={busy} onPress={() => changeMode('resend')}><Text style={styles.link}>Need a new confirmation email?</Text></Pressable>}
     <Button secondary title={mode === 'signup' ? 'Already have an account? Sign in' : mode === 'forgot' || mode === 'resend' ? 'Back to sign in' : 'New here? Create an account'} onPress={() => changeMode(mode === 'signup' || mode === 'forgot' || mode === 'resend' ? 'login' : 'signup')} busy={busy} />
-    {mode === 'signup' && <Text style={styles.subtitle}>Verify your email before joining groups and sharing expenses.</Text>}
+    {mode === 'signup' && <Text style={styles.subtitle}>Verify your email before joining groups and sharing expenses. By creating an account, you agree to the <Link href="/terms" style={styles.link}>Terms of Use</Link> and <Link href="/privacy" style={styles.link}>Privacy Policy</Link>.</Text>}
   </Shell>;
 }
